@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PasteReel — paste your video code, get an MP4</title>
+<meta name="description" content="Paste Remotion code, get an MP4. No setup, no terminal." />
+<style>
+  :root{
+    --bg:#EDE9DF; --panel:#F8F6F0; --panel2:#E3DED2; --line:#171714;
+    --ink:#171714; --dim:#57554E; --mint:#B93622; --mint-dim:#171714;
+    --violet:#8B7BFF; --red:#D94B32; --focus:#F06A4F;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.55 "Arial Narrow",Arial,sans-serif;
+    min-height:100%;
+  }
+  a{color:var(--mint)}
+  header{
+    display:flex; align-items:center; gap:14px;
+    padding:18px 32px; border-bottom:2px solid var(--line);
+    position:sticky; top:0; z-index:5; backdrop-filter:blur(8px);
+    background:var(--bg);
+  }
+  .mark{width:34px;height:34px;flex:0 0 34px}
+  .brand{display:flex;flex-direction:column;line-height:1.15}
+  .brand b{font-size:19px;letter-spacing:-.2px}
+  .brand b i{font-style:normal;color:var(--mint)}
+  .brand span{color:var(--dim);font-size:12.5px}
+  .brand b{font-size:20px;font-weight:850}
+  header .spacer{flex:1}
+  .nav{display:flex;gap:4px;margin-left:28px}
+  .nav button{background:transparent;border:0;color:var(--dim);padding:8px 11px;font:700 12px inherit;cursor:pointer}
+  .nav button.active,.nav button:hover{color:var(--ink);background:var(--panel2)}
+  .pill{
+    font:600 12px/1 ui-monospace,monospace; color:var(--mint);
+    border:1px solid var(--mint-dim); border-radius:999px; padding:7px 12px;
+    background:rgba(93,242,190,.06); white-space:nowrap;
+  }
+  main{
+    display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    gap:24px; padding:28px 32px 44px; max-width:1560px; margin:0 auto;
+  }
+  @media (max-width:960px){ main{grid-template-columns:1fr; padding:14px} }
+
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:0;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--line)}
+  .card-head{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:15px 18px;border-bottom:2px solid var(--line);background:var(--panel2);
+  }
+  .card-head strong{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink);font-weight:800}
+  .grow{flex:1}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{
+    background:transparent;border:0;color:var(--dim);font:600 12px/1 inherit;
+    padding:8px 11px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .seg button:hover{color:var(--ink);background:#16201D}
+  .seg button.on{background:var(--mint);color:#06251D}
+  .seg button + button{border-left:1px solid var(--line)}
+  input[type=number],select{
+    background:#0A100E;color:var(--ink);border:1px solid #30413C;
+    border-radius:6px;padding:8px 10px;font:700 12px/1 ui-monospace,monospace;
+  }
+  .field{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px}
+  .editor-wrap{position:relative;flex:1;display:flex;min-height:420px;max-height:min(58vh,560px)}
+  #gutter{
+    padding:14px 8px 14px 14px;text-align:right;color:#3C4A47;
+    font:13px/1.65 ui-monospace,monospace;user-select:none;background:#0B100F;
+    border-right:1px solid var(--line);overflow:hidden;white-space:pre;
+  }
+  #code{
+    flex:1;width:100%;resize:none;border:0;outline:0;
+    padding:14px 16px;background:#0B100F;color:#DDEAE6;
+    font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;
+    tab-size:2;white-space:pre;overflow:auto;
+  }
+  .foot{display:flex;align-items:center;gap:12px;padding:15px 18px;border-top:1px solid var(--line);background:#111917}
+  .foot .count{color:var(--dim);font:12px/1 ui-monospace,monospace}
+  .btn{
+    background:var(--mint);color:#04221A;border:0;border-radius:7px;
+    padding:13px 20px;font:800 14px/1 inherit;cursor:pointer;transition:.15s;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn:hover{background:var(--focus);transform:translateY(-1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:#17211F;color:#D8E5E1;border:1px solid #30413C;font-weight:700}
+  .btn.ghost:hover{background:#20302B}
+  .btn kbd{font:600 11px/1 ui-monospace,monospace;opacity:.65;border:1px solid rgba(0,0,0,.25);border-radius:4px;padding:2px 4px}
+
+  .stage{
+    position:relative; background:#050807; flex:1; display:flex; align-items:center; justify-content:center;
+    min-height:300px; overflow:hidden;
+  }
+  .stage .empty{color:#B9B5AA;font:600 13px/1.6 ui-monospace,monospace;text-align:center;padding:30px}
+  .stage img,.stage video{max-width:100%;max-height:100%;display:block}
+  .stage video{width:100%}
+  #poster{width:100%;height:auto;object-fit:contain}
+  .badge{
+    position:absolute;top:10px;left:10px;background:rgba(5,8,7,.8);
+    border:1px solid #8A877E;color:#D8D3C8;
+    font:600 11px/1 ui-monospace,monospace;padding:6px 9px;border-radius:7px;
+  }
+  .status{padding:12px 14px;border-top:1px solid var(--line);background:var(--panel2)}
+  .bar{height:8px;border-radius:999px;background:#1A2422;overflow:hidden;margin-bottom:9px}
+  .bar i{display:block;height:100%;width:0;background:var(--mint);transition:width .35s}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #download{display:inline-flex;align-items:center;gap:8px;background:var(--mint);color:#06251D;border-radius:6px;padding:10px 14px;font-size:12px;font-weight:850;text-decoration:none}
+  #download:hover{background:var(--focus);color:#041B15}
+  .muted{color:var(--dim);font-size:12.5px}
+  .mono{font-family:ui-monospace,monospace}
+  .err{color:var(--red);font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:auto}
+  .hide{display:none!important}
+  .page-note{font:700 11px ui-monospace,monospace;color:var(--dim);letter-spacing:.6px;text-transform:uppercase;margin-top:8px}
+  .loading-dot{display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(max-width:760px){.nav{order:3;width:100%;margin:6px 0 0;border-top:1px solid var(--line);padding-top:6px}.nav button{flex:1}.brand span{display:none}header{flex-wrap:wrap;padding:14px 18px}}
+  .notes{padding:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim);line-height:1.7}
+  .notes code{background:#0B100F;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px;color:#CFE9E1}
+  footer{padding:0 26px 34px;color:#55615E;font-size:12px;max-width:1560px;margin:0 auto}
+  .workspace-title{max-width:1560px;margin:0 auto;padding:50px 32px 12px}
+  .workspace-title h1{font-family:Georgia,serif;font-size:clamp(44px,6vw,88px);line-height:.9;letter-spacing:-5px;margin:0 0 16px;font-weight:900}
+  .workspace-title p{margin:0;color:var(--dim)}
+  .ai-card{background:#171714;color:#F8F6F0;border:2px solid var(--line);border-radius:0;padding:22px;margin-bottom:24px}
+  .ai-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .ai-top strong{font-size:14px}.ai-mark{color:var(--mint);font-size:18px}
+  .ai-top span{color:#D8D3C8;font-size:12px}.ai-form{display:flex;gap:10px}
+  .ai-form input{flex:1;min-width:0;background:#F8F6F0;border:1px solid #F8F6F0;color:var(--ink);border-radius:0;padding:15px 14px;font:14px inherit;outline:none}
+  .ai-form input:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(93,242,190,.1)}
+  .ai-form button{border:0;border-radius:0;background:var(--mint);color:#F8F6F0;font-weight:900;padding:0 22px;cursor:pointer;text-transform:uppercase}
+  .ai-connect{border:2px solid var(--mint)!important;background:transparent!important;color:var(--mint)!important}
+  .ai-connect:hover{background:var(--mint)!important;color:#F8F6F0!important}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(23,23,20,.72);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+  .modal{width:min(560px,100%);background:var(--panel);border:2px solid var(--line);box-shadow:8px 8px 0 var(--line);padding:24px;color:var(--ink)}
+  .modal h2{font:900 30px/1 Georgia,serif;margin:0 0 8px}.modal p{color:var(--dim)}
+  .provider-list{display:grid;gap:10px;margin:22px 0}.provider{display:flex;align-items:center;gap:12px;padding:15px;background:var(--panel);border:2px solid var(--line);cursor:pointer;text-align:left;font:800 14px inherit}.provider:hover{border-color:var(--mint);transform:translateX(3px)}.provider-icon{width:28px;height:28px;display:grid;place-items:center;background:var(--ink);color:var(--panel);font-weight:900}.provider small{display:block;color:var(--dim);font-weight:500;margin-top:2px}.secure-note{font-size:12px;color:var(--dim);border-top:1px solid var(--line);padding-top:14px}.modal-actions{display:flex;justify-content:flex-end;gap:8px}.modal-actions button{padding:10px 14px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:800}.modal-actions button:last-child{background:var(--mint);color:#F8F6F0}
+  .ai-form button:disabled{opacity:.5}
+  .quick{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}.quick button{background:transparent;border:1px solid #8A877E;color:#E0DCD2;border-radius:5px;padding:6px 9px;font-size:11px;cursor:pointer}.quick button:hover{color:#fff;border-color:var(--mint)}
+  .preset{background:#0A100E;color:var(--ink);border:1px solid #30413C;border-radius:6px;padding:8px 10px;font:700 12px/1 ui-monospace,monospace}
+  .ai-status{font-size:12px;color:var(--mint);margin-top:10px;min-height:18px}
+  .studio-tools{grid-column:1/-1;display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+  .tool-panel{background:var(--panel);border:1px solid #24322F;border-radius:10px;padding:16px}
+  .tool-title{display:flex;justify-content:space-between;align-items:center;color:var(--ink);font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;margin-bottom:13px}
+  .timeline{display:flex;gap:8px;min-height:62px;overflow-x:auto;padding-bottom:3px}
+  .scene{min-width:128px;background:#17211F;border:1px solid #30413C;border-radius:7px;padding:10px;cursor:pointer}
+  .scene:hover,.scene.active{border-color:var(--mint);background:#1D302A}.scene b{display:block;font-size:12px}.scene span{color:#D8D3C8;font:11px ui-monospace,monospace}
+  .asset-drop{border:1px dashed #77736A;border-radius:7px;padding:18px;text-align:center;color:var(--dim);font-size:12px}
+  .scene-editor{display:flex;gap:7px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .scene-editor input{min-width:0;background:#0A100E;border:1px solid #30413C;border-radius:5px;color:var(--ink);padding:7px;font:12px ui-monospace,monospace}
+  .scene-editor input:first-child{flex:1}.scene-editor input{width:74px}
+  .mini-btn{background:#17211F;border:1px solid #30413C;color:#B9C8C3;border-radius:5px;padding:7px 9px;cursor:pointer;font-size:12px}.mini-btn:hover{border-color:var(--mint);color:var(--mint)}
+  .asset-drop input{display:none}.asset-drop label{display:inline-block;color:var(--mint);cursor:pointer;font-weight:800}.asset-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.asset-chip{background:#17211F;border:1px solid var(--line);padding:5px 8px;border-radius:5px;color:#B9C8C3;font-size:11px}
+  @media(max-width:800px){.studio-tools{grid-template-columns:1fr}}
+  @media(max-width:650px){.workspace-title{padding:24px 14px 4px}.workspace-title h1{font-size:26px}.ai-form{flex-direction:column}.ai-form button{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <rect x="1.5" y="1.5" width="37" height="37" rx="10" stroke="#2C7A63" stroke-width="1.6"/>
+    <path d="M13 9v22" stroke="#5DF2BE" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M19 9h6a6.5 6.5 0 0 1 0 13h-6" stroke="#F2F7F5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="28.5" cy="30" r="2.6" fill="#5DF2BE"/>
+  </svg>
+  <div class="brand">
+    <b>Paste<i>Reel</i></b>
+    <span>paste your video code, get an MP4.</span>
+  </div>
+  <nav class="nav" aria-label="Main navigation">
+    <button class="active" data-page="home">Dashboard</button>
+    <button data-page="editor">Editor</button>
+    <button data-page="renders">Renders</button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="pill" id="health">connecting…</span>
+</header>
+
+<div class="workspace-title">
+  <h1>Build motion from code.</h1>
+  <p>Bring a video idea, your Remotion code, or your media. PasteReel turns it into a finished MP4.</p>
+</div>
+<main>
+  <section class="ai-card page-section page-home" style="grid-column:1/-1">
+    <div class="ai-top"><span class="ai-mark">✦</span><strong>AI VIDEO COPILOT</strong><span>Use Claude or GPT through MCP login — no API key required.</span></div>
+    <div class="ai-form"><input id="aiPrompt" placeholder="e.g. A cinematic title reveal for a documentary about deep ocean mysteries…" /><button class="ai-connect" id="aiConnect">Connect AI</button><button id="aiGenerate">Generate with AI</button></div>
+    <div class="quick"><button data-prompt="A bold product launch announcement with kinetic typography">Product launch</button><button data-prompt="A calm editorial quote card with elegant typography">Quote card</button><button data-prompt="A cinematic documentary opening about space exploration">Documentary opener</button></div>
+    <div class="ai-status" id="aiStatus"></div>
+  </section>
+  <section class="studio-tools page-section page-home page-editor">
+    <div class="tool-panel">
+      <div class="tool-title"><span>Timeline</span><span class="muted mono" id="timelineMeta">0 scenes · 0s</span></div>
+      <div class="timeline" id="timeline"><div class="muted">Your scenes will appear here.</div></div>
+      <div class="scene-editor">
+        <input id="sceneName" placeholder="Scene name" aria-label="Scene name" />
+        <input id="sceneStart" type="number" min="0" step=".1" placeholder="start" aria-label="Scene start" />
+        <input id="sceneDuration" type="number" min=".1" step=".1" placeholder="duration" aria-label="Scene duration" />
+        <button class="mini-btn" id="addScene">+ Scene</button>
+        <button class="mini-btn" id="deleteScene">Delete</button>
+      </div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-title"><span>Assets</span><span class="muted mono" id="assetMeta">0 files</span></div>
+      <div class="asset-drop">Drop media here or <label for="assetInput">browse files</label><input id="assetInput" type="file" multiple /></div>
+      <div class="asset-list" id="assetList"></div>
+    </div>
+  </section>
+  <section class="card page-section page-editor">
+    <div class="card-head">
+      <strong><span style="color:var(--mint)">●</span>&nbsp; video.tsx</strong>
+      <div class="grow"></div>
+      <div class="seg" id="presets">
+        <button data-w="1920" data-h="1080" class="on">16:9</button>
+        <button data-w="1080" data-h="1920">9:16</button>
+        <button data-w="1080" data-h="1080">1:1</button>
+      </div>
+      <select class="preset" id="renderPreset" aria-label="Render preset">
+        <option value="youtube">YouTube</option><option value="shorts">Shorts</option><option value="square">Square</option><option value="cinema">Cinema 4K</option>
+      </select>
+      <label class="field" for="fps">FPS
+        <select id="fps">
+          <option>24</option><option selected>30</option><option>60</option>
+        </select>
+      </label>
+      <label class="field" for="seconds">Duration
+        <input id="seconds" type="number" value="8" min="1" max="60" step="1" />
+      </label>
+    </div>
+
+    <div class="editor-wrap">
+      <div id="gutter">1</div>
+      <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    </div>
+
+    <div class="foot">
+      <button class="btn" id="render"><span aria-hidden="true">▶</span> Render MP4 <kbd>ctrl ↵</kbd></button>
+      <button class="btn ghost" id="example">Load example</button>
+      <div class="grow"></div>
+      <span class="count" id="count">0 chars</span>
+    </div>
+  </section>
+
+  <section class="card page-section page-editor page-renders">
+    <div class="card-head">
+      <strong><span style="color:var(--mint)">●</span>&nbsp; output</strong>
+      <div class="grow"></div>
+      <span class="muted mono" id="specs">1920 × 1080 · 30fps · 8s</span>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="empty" id="stageEmpty">poster frame appears here<br />while the MP4 renders</div>
+      <img id="poster" class="hide" alt="poster frame" />
+      <video id="video" class="hide" controls playsinline></video>
+      <div class="badge hide" id="badge">poster</div>
+    </div>
+
+    <div class="status">
+      <div class="bar"><i id="bar"></i></div>
+      <div class="row">
+        <span id="state" class="muted">idle</span>
+        <div class="grow"></div>
+        <a id="download" class="hide" href="#" download>Download MP4</a>
+      </div>
+      <div id="error" class="err hide"></div>
+    </div>
+
+    <div class="notes">
+      <code>export default</code> a React component. Use <code>useCurrentFrame()</code>,
+      <code>interpolate()</code>, <code>spring()</code> from <code>remotion</code>.
+      Renders on this machine — one job at a time.
+    </div>
+  </section>
+</main>
+
+<div class="modal-backdrop hide" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+  <div class="modal">
+    <h2 id="aiModalTitle">Connect your AI.</h2>
+    <p>Choose a provider to power your PasteReel workspace. You’ll sign in securely on the provider’s website.</p>
+    <div class="provider-list">
+      <button class="provider" id="connectClaude"><span class="provider-icon">C</span><span>Continue with Claude<small>Use Claude to create and edit videos</small></span></button>
+      <button class="provider" id="connectOpenAI"><span class="provider-icon">◎</span><span>Continue with ChatGPT<small>Use OpenAI to create and edit videos</small></span></button>
+    </div>
+    <div class="secure-note">Your provider password is never shared with PasteReel. You can disconnect an account at any time.</div>
+    <div class="ai-status" id="oauthStatus"></div>
+    <div class="modal-actions"><button id="closeAi">Close</button></div>
+  </div>
+</div>
+
+<footer>PasteReel · code runs inside a headless browser, not on the host shell. Local use only.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+let dims = { w: 1920, h: 1080 };
+let pollTimer = null;
+let jobId = null;
+let currentProjectId = null;
+let selectedScene = 0;
+let timeline = [
+  {id:'scene-1', name:'Opening', start:0, duration:3},
+  {id:'scene-2', name:'Main scene', start:3, duration:4},
+  {id:'scene-3', name:'End card', start:7, duration:1},
+];
+
+function setPage(page) {
+  document.querySelectorAll('[data-page]').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
+  document.querySelectorAll('.page-section').forEach((section) => {
+    section.classList.toggle('hide', !section.classList.contains(`page-${page}`));
+  });
+  document.querySelector('.workspace-title h1').textContent =
+    page === 'editor' ? 'Shape the story.' : page === 'renders' ? 'Finished work.' : 'Build motion from code.';
+  document.querySelector('.workspace-title p').textContent =
+    page === 'editor' ? 'Edit scenes, assets, timing, and the Remotion composition.' :
+    page === 'renders' ? 'Review your latest poster frames and downloadable MP4 renders.' :
+    'Bring a video idea, your Remotion code, or your media. PasteReel turns it into a finished MP4.';
+}
+document.querySelectorAll('[data-page]').forEach((button) => button.onclick = () => setPage(button.dataset.page));
+setPage('home');
+
+const STAGES = { queued: 'queued', compiling: 'compiling', preview: 'rendering poster', rendering: 'encoding MP4', done: 'done', failed: 'failed' };
+
+function updateCounts() {
+  const v = codeEl.value;
+  $('count').textContent = `${v.length.toLocaleString()} chars · ${v.split('\n').length} lines`;
+  const lines = v.split('\n').length;
+  let g = '';
+  for (let i = 1; i <= Math.max(lines, 1); i++) g += i + '\n';
+  $('gutter').textContent = g;
+  $('gutter').scrollTop = codeEl.scrollTop;
+}
+codeEl.addEventListener('input', updateCounts);
+codeEl.addEventListener('scroll', () => { $('gutter').scrollTop = codeEl.scrollTop; });
+codeEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') { e.preventDefault(); const s = codeEl.selectionStart; codeEl.setRangeText('  ', s, codeEl.selectionEnd, 'end'); updateCounts(); }
+});
+
+$('presets').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('presets').children].forEach((x) => x.classList.toggle('on', x === b));
+  dims = { w: +b.dataset.w, h: +b.dataset.h };
+  specs();
+});
+$('fps').onchange = specs;
+$('seconds').oninput = specs;
+$('renderPreset').onchange = async () => {
+  const preset = await fetch('/api/render-presets').then((r) => r.json());
+  const p = preset[$('renderPreset').value];
+  if (!p) return;
+  dims = {w: p.width, h: p.height};
+  $('fps').value = String(p.fps);
+  [...$('presets').children].forEach((x) => x.classList.remove('on'));
+  specs();
+};
+
+function specs() {
+  const fps = +$('fps').value;
+  const secs = +$('seconds').value || 0;
+  $('specs').textContent = `${dims.w} × ${dims.h} · ${fps}fps · ${secs}s · ${Math.round(secs * fps)} frames`;
+}
+specs();
+
+function drawTimeline() {
+  $('timeline').innerHTML = timeline.map((scene, i) => `<div class="scene ${i === selectedScene ? 'active' : ''}" data-scene="${scene.id}" role="button" tabindex="0" aria-label="Edit ${scene.name}"><b>${scene.name}</b><span>${scene.start.toFixed(1)}s · ${scene.duration.toFixed(1)}s</span></div>`).join('');
+  $('timelineMeta').textContent = `${timeline.length} scenes · ${timeline.reduce((n, s) => Math.max(n, s.start + s.duration), 0).toFixed(1)}s`;
+  const scene = timeline[selectedScene];
+  if (scene) {
+    $('sceneName').value = scene.name;
+    $('sceneStart').value = scene.start;
+    $('sceneDuration').value = scene.duration;
+  }
+}
+drawTimeline();
+
+$('timeline').onclick = (event) => {
+  const card = event.target.closest('.scene');
+  if (!card) return;
+  selectedScene = timeline.findIndex((scene) => scene.id === card.dataset.scene);
+  drawTimeline();
+};
+['sceneName', 'sceneStart', 'sceneDuration'].forEach((id) => {
+  $(id).oninput = () => {
+    const scene = timeline[selectedScene];
+    if (!scene) return;
+    scene.name = $('sceneName').value || 'Untitled scene';
+    scene.start = Math.max(0, Number($('sceneStart').value) || 0);
+    scene.duration = Math.max(.1, Number($('sceneDuration').value) || .1);
+    drawTimeline();
+    syncProject();
+  };
+});
+$('addScene').onclick = () => {
+  const last = timeline[timeline.length - 1];
+  timeline.push({id: `scene-${Date.now()}`, name: 'New scene', start: last ? last.start + last.duration : 0, duration: 2});
+  selectedScene = timeline.length - 1;
+  drawTimeline(); syncProject();
+};
+$('deleteScene').onclick = () => {
+  if (timeline.length <= 1) return;
+  timeline.splice(selectedScene, 1);
+  selectedScene = Math.max(0, selectedScene - 1);
+  drawTimeline(); syncProject();
+};
+
+async function syncProject() {
+  if (!currentProjectId) return;
+  await fetch(`/api/projects/${currentProjectId}/timeline`, {
+    method: 'PUT', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({timeline}),
+  });
+}
+
+$('assetInput').onchange = async () => {
+  if (!currentProjectId) { $('assetMeta').textContent = 'load a project first'; return; }
+  for (const file of $('assetInput').files) {
+    const response = await fetch(`/api/projects/${currentProjectId}/assets?filename=${encodeURIComponent(file.name)}`, {method:'POST', headers:{'content-type': file.type || 'application/octet-stream'}, body:file});
+    if (response.ok) {
+      const asset = await response.json();
+      const chip = document.createElement('span');
+      chip.className = 'asset-chip'; chip.textContent = asset.filename;
+      $('assetList').appendChild(chip);
+      $('assetMeta').textContent = `${$('assetList').children.length} files`;
+    }
+  }
+};
+
+document.querySelectorAll('.quick button').forEach((button) => {
+  button.onclick = () => { $('aiPrompt').value = button.dataset.prompt; $('aiPrompt').focus(); };
+});
+$('aiConnect').onclick = () => $('aiModal').classList.remove('hide');
+$('closeAi').onclick = () => $('aiModal').classList.add('hide');
+$('aiModal').onclick = (event) => { if (event.target === $('aiModal')) $('aiModal').classList.add('hide'); };
+$('connectClaude').onclick = () => { window.location.href = '/api/auth/claude/start'; };
+$('connectOpenAI').onclick = () => { window.location.href = '/api/auth/openai/start'; };
+$('aiModal').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') $('aiModal').classList.add('hide');
+});
+$('aiGenerate').onclick = async () => {
+  const prompt = $('aiPrompt').value.trim();
+  if (!prompt) { $('aiStatus').textContent = 'Describe your video first.'; return; }
+  $('aiGenerate').disabled = true;
+  $('aiStatus').textContent = 'Creating your scene…';
+  try {
+    const response = await fetch('/api/ai/generate', {
+      method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({prompt}),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'AI generation failed');
+    codeEl.value = result.code;
+    updateCounts();
+    $('aiStatus').textContent = result.source === 'local' ? result.message : 'Scene generated — review the code, then render.';
+    codeEl.focus();
+  } catch (error) {
+    $('aiStatus').textContent = error.message;
+  } finally {
+    $('aiGenerate').disabled = false;
+  }
+};
+$('aiPrompt').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') $('aiGenerate').click();
+});
+
+async function loadExample() {
+  const r = await fetch('/api/starter');
+  codeEl.value = await r.text();
+  updateCounts();
+  const project = await fetch('/api/projects', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'Untitled project', code:codeEl.value})}).then((x) => x.json()).catch(() => null);
+  currentProjectId = project?.id || null;
+  await syncProject();
+}
+
+$('example').onclick = loadExample;
+
+async function health() {
+  try {
+    const h = await fetch('/api/health').then((r) => r.json());
+    $('health').textContent = `${h.cores} cores · ${h.busy ? 'rendering' : 'idle'}${h.queue ? ` · ${h.queue} queued` : ''}`;
+  } catch { $('health').textContent = 'offline'; }
+}
+health(); setInterval(health, 5000);
+
+$('render').onclick = start;
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') start(); });
+
+async function start() {
+  if (!$('code').value.trim()) { showError('paste some code first'); return; }
+  clearTimeout(pollTimer);
+  $('error').classList.add('hide');
+  $('download').classList.add('hide');
+  $('poster').classList.add('hide');
+  $('video').classList.add('hide');
+  $('badge').classList.add('hide');
+  $('stageEmpty').classList.remove('hide');
+  $('stageEmpty').textContent = 'compiling your component…';
+  $('render').disabled = true;
+  $('render').dataset.label = $('render').innerHTML;
+  $('render').innerHTML = '<span class="loading-dot" aria-hidden="true"></span> Preparing render…';
+  $('bar').style.width = '2%';
+
+  try {
+    const r = await fetch('/api/render', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        code: codeEl.value,
+        width: dims.w, height: dims.h,
+        fps: +$('fps').value,
+        duration: +$('seconds').value,
+      }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'could not start render');
+    jobId = j.id;
+    $('state').textContent = 'queued…';
+    poll();
+  } catch (e) {
+    showError(e.message);
+    $('render').disabled = false;
+    $('render').innerHTML = $('render').dataset.label || 'Render MP4';
+  }
+}
+
+function poll() {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    let j;
+    try { j = await fetch(`/api/jobs/${jobId}`).then((r) => r.json()); }
+    catch { poll(); return; }
+
+    if (j.state === 'failed') {
+      showError(j.error || 'render failed');
+      $('bar').style.width = '0%';
+      $('render').disabled = false;
+      $('render').innerHTML = $('render').dataset.label || 'Render MP4';
+      return;
+    }
+
+    $('bar').style.width = Math.max(2, j.progress || 0) + '%';
+    $('state').textContent = (STAGES[j.state] || j.state) + (j.progress ? ` · ${j.progress}%` : '');
+
+    if (j.poster && $('poster').classList.contains('hide')) {
+      $('poster').src = `/api/jobs/${jobId}/poster?t=${Date.now()}`;
+      $('poster').classList.remove('hide');
+      $('stageEmpty').classList.add('hide');
+      $('badge').classList.remove('hide');
+    }
+
+    if (j.state === 'done') {
+      $('video').src = `/api/jobs/${jobId}/video?t=${Date.now()}`;
+      $('video').classList.remove('hide');
+      $('poster').classList.add('hide');
+      $('badge').classList.add('hide');
+      const dl = $('download');
+      dl.href = `/api/jobs/${jobId}/video`;
+      dl.setAttribute('download', `pastereel-${jobId}.mp4`);
+      dl.classList.remove('hide');
+      dl.textContent = `Download MP4 · ${(j.bytes / 1e6).toFixed(1)} MB`;
+      $('bar').style.width = '100%';
+      $('state').textContent = 'done';
+      $('render').disabled = false;
+      return;
+    }
+    poll();
+  }, 900);
+}
+
+function showError(msg) {
+  const e = $('error');
+  e.textContent = msg;
+  e.classList.remove('hide');
+  $('stageEmpty').classList.remove('hide');
+  $('stageEmpty').textContent = 'no output';
+}
+
+loadExample();
+</script>
+</body>
+</html>

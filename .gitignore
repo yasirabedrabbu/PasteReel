@@ -1,0 +1,6 @@
+node_modules/
+.jobs/
+*.mp4
+*.jpg
+*.png
+!web/**/*.png
