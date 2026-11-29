@@ -8,7 +8,10 @@
     "start": "node server/server.mjs",
     "dev": "node server/server.mjs",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "linecheck": "python tools/check_lines.py",
+    "health": "python tools/pastereel.py health",
+    "presets": "python tools/pastereel.py presets"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.0",
