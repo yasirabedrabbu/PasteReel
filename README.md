@@ -6,6 +6,18 @@ A local web app: paste a Remotion React component into the browser, pick a
 size/fps/duration, and it renders a real H.264 MP4 on your machine. No CLI,
 no project setup, no export steps.
 
+PasteReel also has a public product site at `/`, a studio at `/app`, an About
+page at `/about`, an FAQ at `/faq`, and a GitHub Actions renderer.
+
+## Documentation
+
+- [Setup](docs/SETUP.md)
+- [API](docs/API.md)
+- [AI connections](docs/AI-CONNECT.md)
+- [GitHub rendering](docs/GITHUB-ACTIONS.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md)
+
 ```bash
 npm install
 npm start        # http://localhost:3200
