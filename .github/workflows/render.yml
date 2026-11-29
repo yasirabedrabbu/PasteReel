@@ -1,0 +1,107 @@
+name: PasteReel Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      width:
+        description: "Output width"
+        required: true
+        default: "1920"
+      height:
+        description: "Output height"
+        required: true
+        default: "1080"
+      fps:
+        description: "Frames per second"
+        required: true
+        default: "30"
+      duration:
+        description: "Duration in seconds"
+        required: true
+        default: "8"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start PasteReel renderer
+        run: |
+          npm start > pastereel.log 2>&1 &
+          for i in {1..30}; do
+            curl --fail --silent http://localhost:3200/api/health && break
+            sleep 1
+          done
+
+      - name: Render starter project
+        env:
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+          FPS: ${{ inputs.fps }}
+          DURATION: ${{ inputs.duration }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          const base = 'http://localhost:3200';
+          const code = await (await fetch(`${base}/api/starter`)).text();
+          const response = await fetch(`${base}/api/render`, {
+            method: 'POST',
+            headers: {'content-type': 'application/json'},
+            body: JSON.stringify({
+              code,
+              width: Number(process.env.WIDTH),
+              height: Number(process.env.HEIGHT),
+              fps: Number(process.env.FPS),
+              duration: Number(process.env.DURATION)
+            })
+          });
+          const job = await response.json();
+          if (!response.ok) throw new Error(JSON.stringify(job));
+          for (;;) {
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+            const status = await (await fetch(`${base}/api/jobs/${job.id}`)).json();
+            console.log(status.state, `${status.progress || 0}%`);
+            if (status.state === 'failed') throw new Error(status.error);
+            if (status.state === 'done') {
+              const video = await (await fetch(`${base}/api/jobs/${job.id}/video`)).arrayBuffer();
+              await fs.writeFile('pastereel-output.mp4', Buffer.from(video));
+              break;
+            }
+          }
+          NODE
+
+      - name: Validate MP4
+        run: |
+          test -s pastereel-output.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 pastereel-output.mp4
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pastereel-mp4
+          path: pastereel-output.mp4
+          retention-days: 14
+
+      - name: Upload renderer log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pastereel-render-log
+          path: pastereel.log

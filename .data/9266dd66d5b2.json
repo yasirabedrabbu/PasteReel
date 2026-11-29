@@ -1,0 +1,32 @@
+{
+  "id": "9266dd66d5b2",
+  "name": "Untitled project",
+  "code": "import React from 'react';\nimport {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';\n\nconst LINES = ['PASTE YOUR', 'VIDEO CODE', 'GET AN MP4'];\n\nexport default function Video() {\n  const frame = useCurrentFrame();\n  const {fps, durationInFrames} = useVideoConfig();\n  const t = frame / fps;\n\n  // slow drifting glow\n  const gx = 50 + Math.sin(t * 0.8) * 18;\n  const gy = 40 + Math.cos(t * 0.6) * 14;\n\n  return (\n    <AbsoluteFill style={{background: '#080B0A', fontFamily: 'Inter, system-ui, sans-serif'}}>\n      <AbsoluteFill\n        style={{\n          background: `radial-gradient(45% 45% at ${gx}% ${gy}%, rgba(93,242,190,0.22), transparent 70%),\n                       radial-gradient(40% 40% at ${100 - gx}% ${100 - gy}%, rgba(120,90,255,0.20), transparent 70%)`,\n        }}\n      />\n\n      {/* grid */}\n      <AbsoluteFill\n        style={{\n          backgroundImage:\n            'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',\n          backgroundSize: '80px 80px',\n          maskImage: 'radial-gradient(70% 70% at 50% 50%, black, transparent)',\n        }}\n      />\n\n      <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>\n        {LINES.map((line, i) => {\n          const s = spring({frame: frame - 8 - i * 7, fps, config: {damping: 16, stiffness: 120, mass: 0.8}});\n          const out = interpolate(frame, [durationInFrames - 18, durationInFrames - 4], [1, 0], {\n            extrapolateLeft: 'clamp',\n            extrapolateRight: 'clamp',\n          });\n          return (\n            <div\n              key={line}\n              style={{\n                fontSize: 128,\n                fontWeight: 900,\n                letterSpacing: -3,\n                lineHeight: 1.04,\n                color: i === 2 ? '#5DF2BE' : '#F4F7F5',\n                transform: `translateY(${(1 - s) * 46}px) scale(${0.94 + 0.06 * s})`,\n                opacity: s * out,\n              }}\n            >\n              {line}\n            </div>\n          );\n        })}\n      </AbsoluteFill>\n\n      <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 56}}>\n        <div\n          style={{\n            fontFamily: 'ui-monospace, monospace',\n            fontSize: 26,\n            letterSpacing: 6,\n            color: '#7E8A86',\n            opacity: interpolate(frame, [40, 60], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}),\n          }}\n        >\n          1920 × 1080 · 30FPS · H.264\n        </div>\n      </AbsoluteFill>\n    </AbsoluteFill>\n  );\n}",
+  "timeline": [
+    {
+      "id": "scene-1",
+      "name": "Opening",
+      "start": 0,
+      "duration": 3,
+      "type": "composition"
+    },
+    {
+      "id": "scene-2",
+      "name": "Main scene",
+      "start": 3,
+      "duration": 4,
+      "type": "composition"
+    },
+    {
+      "id": "scene-3",
+      "name": "End card",
+      "start": 7,
+      "duration": 1,
+      "type": "composition"
+    }
+  ],
+  "assets": [],
+  "versions": [],
+  "createdAt": 1795936605317,
+  "updatedAt": 1795936605350
+}
