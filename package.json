@@ -12,7 +12,10 @@
     "linecheck": "python tools/check_lines.py",
     "health": "python tools/pastereel.py health",
     "presets": "python tools/pastereel.py presets",
-    "doctor": "python tools/doctor.py"
+    "doctor": "python tools/doctor.py",
+    "media:audit": "python tools/media_ml.py audit .",
+    "media:audio": "python tools/media_ml.py audio",
+    "media:image": "python tools/media_ml.py image"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.0",
