@@ -310,15 +310,22 @@ app.post('/api/ai/generate', async (req, res) => {
   if (!prompt) return res.status(400).json({error: 'Describe the video you want first.'});
   if (prompt.length > 4000) return res.status(400).json({error: 'Prompt is too long (max 4000 characters).'});
 
-  const key = process.env.OPENAI_API_KEY;
+  const key = process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY;
   if (!key) return res.json({code: LOCAL_AI, source: 'local', message: 'AI key not configured — loaded a polished local starter.'});
 
   try {
-    const response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/chat/completions', {
+    const openRouter = Boolean(process.env.OPENROUTER_API_KEY);
+    const endpoint = process.env.OPENROUTER_BASE_URL || process.env.OPENAI_BASE_URL ||
+      (openRouter ? 'https://openrouter.ai/api/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions');
+    const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {'content-type': 'application/json', authorization: `Bearer ${key}`},
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${key}`,
+        ...(openRouter ? {'HTTP-Referer': process.env.PASTEREEL_PUBLIC_URL || 'http://localhost:3200', 'X-Title': 'PasteReel'} : {}),
+      },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+        model: process.env.OPENROUTER_MODEL || process.env.OPENAI_MODEL || 'openai/gpt-4o-mini',
         temperature: 0.7,
         messages: [{role: 'system', content: AI_SYSTEM}, {role: 'user', content: prompt}],
       }),

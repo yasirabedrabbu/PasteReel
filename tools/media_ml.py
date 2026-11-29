@@ -9,6 +9,7 @@ import json
 import math
 import struct
 import wave
+import re
 
 
 def audio_report(path):
@@ -51,12 +52,45 @@ def audit(root):
             "empty_files": [str(p) for p in assets if p.is_file() and p.stat().st_size == 0]}
 
 
+def subtitles(path):
+    text = Path(path).read_text(encoding="utf-8-sig")
+    blocks = re.split(r"\n\s*\n", text.replace("\r\n", "\n"))
+    rows = []
+    for block in blocks:
+        match = re.search(r"(\d\d):(\d\d):(\d\d),(\d\d\d)\s*-->\s*(\d\d):(\d\d):(\d\d),(\d\d\d)", block)
+        lines = block.splitlines()
+        if not match or len(lines) < 3:
+            continue
+        values = list(map(int, match.groups()))
+        start = values[0] * 3600 + values[1] * 60 + values[2] + values[3] / 1000
+        end = values[4] * 3600 + values[5] * 60 + values[6] + values[7] / 1000
+        rows.append({"start": round(start, 3), "end": round(end, 3), "text": " ".join(lines[2:]).strip()})
+    return {"captions": rows, "count": len(rows), "duration": rows[-1]["end"] if rows else 0}
+
+
+def relevance(script, image):
+    words = set(re.findall(r"[a-z]{3,}", Path(script).read_text(encoding="utf-8").lower()))
+    name = set(re.findall(r"[a-z]{3,}", Path(image).stem.lower()))
+    score = min(100, round(len(words & name) / max(1, len(name)) * 100))
+    return {"image": str(image), "score": score, "matched": sorted(words & name)}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Analyze PasteReel media locally.")
-    parser.add_argument("command", choices=["audio", "image", "audit"])
+    parser.add_argument("command", choices=["audio", "image", "audit", "captions", "relevance"])
     parser.add_argument("path", nargs="?", default=".")
     args = parser.parse_args()
-    result = audio_report(args.path) if args.command == "audio" else image_report(args.path) if args.command == "image" else audit(args.path)
+    if args.command == "audio":
+        result = audio_report(args.path)
+    elif args.command == "image":
+        result = image_report(args.path)
+    elif args.command == "captions":
+        result = subtitles(args.path)
+    elif args.command == "relevance":
+        script, image = args.path.split("|", 1)
+        result = relevance(script, image)
+    else:
+        result = audit(args.path)
     print(json.dumps(result, indent=2))
 
 

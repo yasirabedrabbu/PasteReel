@@ -16,6 +16,7 @@
     "media:audit": "python tools/media_ml.py audit .",
     "media:audio": "python tools/media_ml.py audio",
     "media:image": "python tools/media_ml.py image"
+    ,"media:captions": "python tools/media_ml.py captions"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.0",
