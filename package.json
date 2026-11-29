@@ -11,7 +11,8 @@
     "smoke": "node scripts/smoke.mjs",
     "linecheck": "python tools/check_lines.py",
     "health": "python tools/pastereel.py health",
-    "presets": "python tools/pastereel.py presets"
+    "presets": "python tools/pastereel.py presets",
+    "doctor": "python tools/doctor.py"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.0",
